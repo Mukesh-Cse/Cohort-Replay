@@ -11,7 +11,7 @@ from .queries import OFFICIAL, count_patients
 from .release import release_count
 
 
-def write_demo_csvs(folder: Path, *, include_bad_inputs=False):
+def write_demo_csvs(folder: Path, *, include_bad_inputs=False, sample_day="2024-06-03", sample_value="6.4"):
     folder.mkdir(parents=True, exist_ok=True)
     records = {
         "patients": [["Id", "BIRTHDATE"]],
@@ -28,9 +28,9 @@ def write_demo_csvs(folder: Path, *, include_bad_inputs=False):
         records["observations"].append([patient, f"{lab_date}T16:00:00Z", "4548-4", "6.4", "%", "numeric"])
     if include_bad_inputs:
         records["observations"].extend([
-            ["fixture-00", "2024-06-03", "4548-4", "6.4", "mg/dL", "numeric"],
-            ["fixture-23", "2024-02-30", "4548-4", "7.0", "%", "numeric"],
-            ["unknown-fixture", "2024-06-03", "4548-4", "6.4", "%", "numeric"],
+            ["fixture-00", sample_day, "4548-4", sample_value, "mg/dL", "numeric"],
+            ["fixture-23", "2024-02-30", "4548-4", sample_value, "%", "numeric"],
+            ["unknown-fixture", sample_day, "4548-4", sample_value, "%", "numeric"],
         ])
     for table, rows in records.items():
         with (folder / f"{table}.csv").open("w", newline="", encoding="utf-8") as file:
@@ -73,9 +73,9 @@ def replay():
             }
 
 
-def demonstrate_bad_inputs():
+def demonstrate_bad_inputs(*, sample_day="2024-06-03", sample_value="6.4"):
     with TemporaryDirectory() as temp:
         path = Path(temp)
-        write_demo_csvs(path, include_bad_inputs=True)
+        write_demo_csvs(path, include_bad_inputs=True, sample_day=sample_day, sample_value=sample_value)
         report = ingest(path, path / "demo.duckdb")
         return {"fixture": "Invented input validation scenario", **report["tables"]["observations"]}

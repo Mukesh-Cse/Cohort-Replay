@@ -68,6 +68,7 @@ def test_official_calendar_count_and_reusable_filters(tmp_path):
         assert count_patients(db, OFFICIAL) == reference_count(cohort)
         assert count_patients(db, CohortDefinition(diagnosis="44054006")) == 7
         assert count_patients(db, CohortDefinition(drug="synthetic-code")) == 8
+        assert count_patients(db, CohortDefinition(drug="sitagliptin")) == 8
         assert "NeverStoreThisName" not in repr(db.execute("SELECT * FROM patients").fetchall())
         assert "source-patient" not in repr(db.execute("SELECT * FROM patients").fetchall())
         keys = db.execute("SELECT patient_key FROM patients ORDER BY patient_key").fetchall()

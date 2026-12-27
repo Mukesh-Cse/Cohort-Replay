@@ -82,3 +82,15 @@ pre { background: var(--canvas); border-radius: 8px; padding: 12px; }
   .event { font-size: .73rem; }
   .timeline::before { top: 26px; }
 }
+.question-options { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16px; }
+.threshold-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 12px; }
+.threshold-form label { font-size: .9rem; color: var(--muted); }
+.threshold-form input {
+  width: 90px;
+  padding: 8px;
+  border: 1px solid #9fb3a7;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}

@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from .normalize import HBA1C_CODE, lab_unit
+from .normalize import HBA1C_CODE, INGREDIENT_SEPARATOR, lab_unit
 
 Concept = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Value = Annotated[Decimal, Field(max_digits=24, decimal_places=12)]
@@ -68,12 +68,12 @@ def count_patients(connection, definition: CohortDefinition, *, replay_timestamp
         cte = f"""
             WITH treatment AS (
                 SELECT patient_key, min(event_day) AS first_day {timestamp_column}
-                FROM medications WHERE ingredient = ? OR drug_code = ?
+                FROM medications WHERE list_contains(string_split(ingredient, ?), ?) OR drug_code = ?
                 GROUP BY patient_key
             )
         """
         join = "JOIN treatment USING (patient_key)"
-        arguments.extend((definition.drug, definition.drug))
+        arguments.extend((INGREDIENT_SEPARATOR, definition.drug, definition.drug))
     if definition.diagnosis:
         filters.append("""
             EXISTS (SELECT 1 FROM conditions diagnosis

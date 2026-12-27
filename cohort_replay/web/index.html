@@ -28,6 +28,14 @@
         <p class="result-note" id="result-note">Run the query on the active dataset.</p>
         <button id="run" class="primary" type="button" disabled>Run official query</button>
       </section>
+      <details class="question-options">
+        <summary>Try a different HbA1c threshold</summary>
+        <form id="alternate-form" class="threshold-form">
+          <label for="threshold">HbA1c above (%)</label>
+          <input id="threshold" name="threshold" type="number" step="any" min="0" max="100" value="6.5" required>
+          <button id="run-alternate" class="secondary" type="submit" disabled>Run revised query</button>
+        </form>
+      </details>
       <details class="receipt" id="receipt" hidden>
         <summary>Answer receipt</summary>
         <p class="hint" id="receipt-revision"></p>

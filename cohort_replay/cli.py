@@ -15,6 +15,7 @@ from .fixtures import demonstrate_bad_inputs, replay, write_demo_csvs
 from .ingest import IngestError, ingest
 from .queries import OFFICIAL, count_patients, query_from_json, receipt
 from .release import release_count
+from .review import review_dataset, verify_source_mutations
 
 
 def _serve(app, options):
@@ -27,6 +28,9 @@ def _parser():
     load = commands.add_parser("ingest", help="Validate four CSVs and publish a local database")
     load.add_argument("--data-dir", type=Path, required=True)
     load.add_argument("--db", type=Path, required=True)
+    review = commands.add_parser("review", help="Import a folder or ZIP, independently verify and release the official result")
+    review.add_argument("--input", type=Path, required=True)
+    review.add_argument("--db", type=Path, required=True)
     verify = commands.add_parser("verify", help="Run the official preset or a saved typed definition")
     verify.add_argument("--db", type=Path, required=True)
     verify.add_argument("--query-file", type=Path)
@@ -35,7 +39,8 @@ def _parser():
     serve.add_argument("--port", type=int, default=8000)
     demo = commands.add_parser("demo", help="Open the local app with invented fixture data")
     demo.add_argument("--port", type=int, default=8000)
-    commands.add_parser("check-fixtures", help="Run the rule replay and malformed input cases")
+    checks = commands.add_parser("check-fixtures", help="Run the rule replay and malformed input cases")
+    checks.add_argument("--input", type=Path, help="Derive the malformed cases from a local CSV folder or ZIP")
     return parser
 
 
@@ -44,8 +49,11 @@ def main():
     try:
         if options.command == "ingest":
             result = ingest(options.data_dir, options.db)
+        elif options.command == "review":
+            result = review_dataset(options.input, options.db)
         elif options.command == "check-fixtures":
-            result = {"replay": replay(), "bad_inputs": demonstrate_bad_inputs()}
+            bad_inputs = verify_source_mutations(options.input) if options.input else demonstrate_bad_inputs()
+            result = {"replay": replay(), "bad_inputs": bad_inputs}
         elif options.command == "demo":
             with TemporaryDirectory(prefix="cohort-replay-demo-") as temp:
                 root = Path(temp)

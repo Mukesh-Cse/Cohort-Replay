@@ -21,6 +21,9 @@ test = ["httpx>=0.28,<1", "pytest>=8,<10"]
 [project.scripts]
 cohort-replay = "cohort_replay.cli:main"
 
+[tool.setuptools]
+packages = ["cohort_replay", "cohort_replay.web"]
+
 [tool.setuptools.package-data]
 cohort_replay = ["web/*"]
 

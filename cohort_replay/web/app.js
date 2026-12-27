@@ -23,18 +23,23 @@ async function setup() {
     preset = query.definition;
     byId("connection").textContent = health.dataset === "fixture" ? "Synthetic demo dataset" : "Imported snapshot";
     byId("run").disabled = false;
+    byId("run-alternate").disabled = false;
   } catch {
     byId("connection").textContent = "Dataset unavailable";
     byId("result-note").textContent = "Import a dataset or start the synthetic demo.";
   }
 }
 
-byId("run").addEventListener("click", async () => {
-  const button = byId("run");
-  button.disabled = true;
+async function runCohort(definition, label) {
+  const buttons = [byId("run"), byId("run-alternate")];
+  buttons.forEach((button) => { button.disabled = true; });
+  byId("answer-label").textContent = label;
+  byId("result").textContent = "—";
+  byId("receipt").hidden = true;
+  definitionToDownload = undefined;
   byId("result-note").textContent = "Running query…";
   try {
-    const data = await request("/api/cohorts/count", preset);
+    const data = await request("/api/cohorts/count", definition);
     byId("result").textContent = countLabel(data);
     const datasetName = data.dataset === "fixture" ? "synthetic fixture" : "imported snapshot";
     byId("result-note").textContent = data.status === "released"
@@ -44,13 +49,23 @@ byId("run").addEventListener("click", async () => {
     definitionToDownload = JSON.stringify(receipt.definition, null, 2);
     byId("receipt-revision").textContent = `Dataset ${receipt.dataset_revision.slice(0, 12)} · Rules ${receipt.rules_version}`;
     byId("receipt-definition").textContent = definitionToDownload;
-    byId("receipt-command").textContent = receipt.reproduce;
+    byId("receipt-command").textContent = data.dataset === "fixture"
+      ? "Run this definition through the local demo's Query API."
+      : receipt.reproduce;
     byId("receipt").hidden = false;
   } catch {
     byId("result-note").textContent = "The query could not run. Check the dataset and retry.";
   } finally {
-    button.disabled = false;
+    buttons.forEach((button) => { button.disabled = false; });
   }
+}
+
+byId("run").addEventListener("click", () => runCohort(preset, "Official cohort result"));
+byId("alternate-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = byId("threshold").value;
+  const definition = {...preset, lab: {...preset.lab, value}};
+  runCohort(definition, `Cohort result · HbA1c > ${value}%`);
 });
 
 byId("download").addEventListener("click", () => {

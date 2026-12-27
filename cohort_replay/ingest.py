@@ -7,14 +7,22 @@ import json
 import os
 import secrets
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
 import pyarrow as pa
 
-from .normalize import HBA1C_CODE, RULES_VERSION, calendar_day, drug_ingredient, lab_number, lab_unit
+from .normalize import (
+    HBA1C_CODE,
+    INGREDIENT_SEPARATOR,
+    RULES_VERSION,
+    calendar_day,
+    drug_ingredients,
+    lab_unit,
+    numeric_lab,
+)
 
 SCHEMAS = {
     "patients": ("Id", "BIRTHDATE"),
@@ -165,13 +173,14 @@ def _observation(row, code):
     if code == HBA1C_CODE and unit != "%":
         raise ValueError("unexpected_hba1c_unit")
     if code == HBA1C_CODE or row["TYPE"].strip().casefold() == "numeric":
-        return lab_number(value), unit
+        return numeric_lab(code, value, unit)
     # Text observations remain linkable and dated. Raw text is excluded from storage.
     return None, None
 
 
 def _load_events(table, path, patients, output, issues):
     total = 0
+    changes = Counter()
     for ordinal, row in _records(path, table):
         total += 1
         if row is None:
@@ -183,14 +192,15 @@ def _load_events(table, path, patients, output, issues):
                 raise ValueError("missing_patient_id")
             if source_id not in patients:
                 raise ValueError("unknown_patient")
-            event_day = calendar_day(row["DATE" if table == "observations" else "START"].strip())
+            raw_date = row["DATE" if table == "observations" else "START"].strip()
+            event_day = calendar_day(raw_date)
             code = row["CODE"].strip()
             if not code:
                 raise ValueError("missing_concept_code")
             if table == "observations":
                 fields = _observation(row, code)
             elif table == "medications":
-                ingredient = drug_ingredient(row["DESCRIPTION"])
+                ingredient = INGREDIENT_SEPARATOR.join(drug_ingredients(row["DESCRIPTION"]))
                 if not ingredient:
                     raise ValueError("missing_drug_description")
                 fields = (ingredient,)
@@ -199,9 +209,15 @@ def _load_events(table, path, patients, output, issues):
         except ValueError as exc:
             issues.append(table, ordinal, "rejected", str(exc))
             continue
+        if len(raw_date) > 10:
+            changes["timestamps_parsed_as_written_day"] += 1
+        if table == "medications" and ingredient != row["DESCRIPTION"].strip():
+            changes["drug_labels_normalized"] += 1
+        if table == "observations" and fields[0] is not None and fields[1] != row["UNITS"]:
+            changes["numeric_lab_units_normalized"] += 1
         signature = hashlib.sha256(json.dumps(list(row.values()), ensure_ascii=False).encode()).hexdigest()
         output.append(ordinal, patients[source_id], event_day, code, *fields, signature)
-    return total
+    return total, dict(changes)
 
 
 def _finish_events(connection, table):
@@ -249,8 +265,9 @@ def _write_snapshot(connection, paths, key, revision):
     issues = writers["ingest_issues"]
     patients, total = _load_patients(paths["patients"], key, writers["patients"], issues)
     totals = {"patients": total}
+    normalizations = {}
     for table in ("conditions", "medications", "observations"):
-        totals[table] = _load_events(table, paths[table], patients, writers[table], issues)
+        totals[table], normalizations[table] = _load_events(table, paths[table], patients, writers[table], issues)
     for writer in writers.values():
         writer.flush()
     for table in ("conditions", "medications", "observations"):
@@ -274,6 +291,7 @@ def _write_snapshot(connection, paths, key, revision):
             "duplicates": dispositions["duplicate"],
             "rejected": dispositions["rejected"],
             "reasons": [{"disposition": d, "reason": r, "rows": n} for d, r, n in issue_rows],
+            "normalizations_before_deduplication": normalizations.get(table, {}),
         }
     connection.execute("CREATE TABLE dataset_run (revision VARCHAR, rules_version VARCHAR, report JSON)")
     connection.execute("INSERT INTO dataset_run VALUES (?, ?, ?)", [revision, RULES_VERSION, json.dumps(metrics)])
@@ -281,7 +299,12 @@ def _write_snapshot(connection, paths, key, revision):
     return metrics
 
 
-def ingest(data_dir: Path, database: Path):
+def ingest(
+    data_dir: Path,
+    database: Path,
+    *,
+    check_snapshot: Callable[[duckdb.DuckDBPyConnection], None] | None = None,
+):
     paths = {table: data_dir / f"{table}.csv" for table in SCHEMAS}
     missing = [file.name for file in paths.values() if not file.is_file()]
     if missing:
@@ -293,6 +316,8 @@ def ingest(data_dir: Path, database: Path):
         draft = Path(temp) / "snapshot.duckdb"
         with duckdb.connect(str(draft)) as connection:
             report = _write_snapshot(connection, paths, key, revision)
+            if check_snapshot is not None:
+                check_snapshot(connection)
         if _fingerprint(paths) != revision:
             raise IngestError("The input changed during import. Retry with a fixed set of files.")
         draft.chmod(0o600)
