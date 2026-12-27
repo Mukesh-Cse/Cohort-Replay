@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12241f">
+  <title>Cohort Replay</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script src="./assets/demo.js" defer></script>
+  <script src="./assets/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="frame bar">
+      <a class="brand" href="./">Cohort Replay</a>
+      <span class="connection" id="connection">Checking dataset…</span>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="study" aria-labelledby="question">
+      <div class="study-copy">
+        <p class="eyebrow">Dumroo research question · Synthetic demo</p>
+        <h1 id="question">How many adults with type 2 diabetes had an HbA1c above 5.7% after starting metformin?</h1>
+        <p class="hint">Age at first start · Diagnosis from any date · Lab on a later calendar day</p>
+      </div>
+      <section class="answer" aria-labelledby="answer-label">
+        <p class="eyebrow" id="answer-label">Cohort result</p>
+        <div class="result" id="result" aria-live="polite">—</div>
+        <p class="result-note" id="result-note">Calculate the count on 24 synthetic cases.</p>
+        <button id="run" class="primary" type="button" disabled>Run on demo data</button>
+      </section>
+      <details class="question-options">
+        <summary>Try a different HbA1c threshold</summary>
+        <form id="alternate-form" class="threshold-form">
+          <label for="threshold">HbA1c above (%)</label>
+          <input id="threshold" name="threshold" type="number" step="any" min="0" max="100" value="6.5" required>
+          <button id="run-alternate" class="secondary" type="submit" disabled>Run revised query</button>
+        </form>
+      </details>
+      <details class="receipt" id="receipt" hidden>
+        <summary>Answer receipt</summary>
+        <p class="hint" id="receipt-revision"></p>
+        <pre id="receipt-definition"></pre>
+        <button id="download" type="button" class="secondary">Download query definition</button>
+        <p class="command" id="receipt-command"></p>
+      </details>
+      <p class="verified">The full dataset returned <strong>66 patients</strong> in two independent calculations. <a href="https://github.com/Mukesh-Cse/Cohort-Replay/blob/main/DEMO.md">View the verification report</a></p>
+    </section>
+
+    <section class="replay" aria-labelledby="replay-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Synthetic fixture</p>
+          <h2 id="replay-title">One lab. Two interpretations.</h2>
+          <p class="hint">Both rules see the same records. The official rule uses the calendar date.</p>
+        </div>
+        <button id="replay" class="primary" type="button">Run both rules</button>
+      </div>
+      <div class="timeline" aria-label="Metformin at 9 a.m. and HbA1c at 4 p.m. on day zero, before the next calendar day boundary">
+        <div class="event">
+          <span class="time">DAY 0 · 9:00 AM</span>
+          <span class="dot treatment"></span>
+          <strong>Metformin started</strong>
+        </div>
+        <div class="event">
+          <span class="time">DAY 0 · 4:00 PM</span>
+          <span class="dot lab"></span>
+          <strong>HbA1c measured</strong>
+        </div>
+        <div class="event boundary">
+          <span class="time">DAY 1 · 12:00 AM</span>
+          <span class="dot midnight"></span>
+          <strong>Next calendar day</strong>
+        </div>
+      </div>
+      <div class="comparison" aria-live="polite">
+        <div class="rule official">
+          <p class="eyebrow">Official rule</p>
+          <h3>Later calendar day</h3>
+          <p>Excludes the same-day lab.</p>
+          <span id="official-count" class="count">—</span>
+        </div>
+        <div class="rule variant">
+          <p class="eyebrow">Alternative rule</p>
+          <h3>Later timestamp</h3>
+          <p>Includes the same-day lab.</p>
+          <span id="variant-count" class="count">—</span>
+        </div>
+      </div>
+      <p class="status-text" id="replay-status" aria-live="polite"></p>
+    </section>
+
+    <section class="checks" aria-labelledby="checks-title">
+      <div>
+        <h2 id="checks-title">Input validation</h2>
+        <p class="hint">Import three malformed observations in a separate synthetic fixture.</p>
+      </div>
+      <button id="bad-inputs" class="secondary" type="button">Run validation checks</button>
+      <div id="validation" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="frame footer"><a href="https://github.com/Mukesh-Cse/Cohort-Replay">Full Python app and API</a></footer>
+</body>
+</html>
