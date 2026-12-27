@@ -23,10 +23,14 @@ function cohort(definition, useTimestamp = false) {
   return count < 10 ? {status: "suppressed"} : {status: "released", count};
 }
 
-function validationReport() {
+function validationReport(selected) {
   const sample = cases[0];
-  const rows = [...cases, {...sample, unit: "mg/dL"},
-    {...sample, measured: "2024-02-30T16:00:00Z"}, {...sample, id: -1}];
+  const invalid = {
+    unit: {...sample, unit: "mg/dL"},
+    date: {...sample, measured: "2024-02-30T16:00:00Z"},
+    patient: {...sample, id: -1},
+  };
+  const rows = [...cases, ...selected.map(key => invalid[key])];
   const known = new Set(cases.map(row => row.id));
   const failures = new Map();
   for (const row of rows) {
@@ -40,18 +44,4 @@ function validationReport() {
     input: rows.length, rejected: [...failures.values()].reduce((sum, n) => sum + n, 0),
     reasons: Array.from(failures, ([reason, rows]) => ({reason, rows})),
   };
-}
-
-async function request(path, definition) {
-  switch (path) {
-    case "/health": return {dataset: "fixture"};
-    case "/api/preset": return {definition: official};
-    case "/api/cohorts/count":
-      return {...cohort(definition), dataset: "fixture",
-        receipt: {definition, dataset_revision: "demo-24-v1", rules_version: "2026.2"}};
-    case "/api/replay/same-day-lab":
-      return {official: cohort(official), timestamp_variant: cohort(official, true)};
-    case "/api/replay/bad-inputs": return validationReport();
-    default: throw new Error("Unknown demo operation");
-  }
 }

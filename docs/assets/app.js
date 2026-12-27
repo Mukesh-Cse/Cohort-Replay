@@ -1,117 +1,93 @@
-const byId = (id) => document.getElementById(id);
-let preset;
-let definitionToDownload;
+const byId = id => document.getElementById(id);
+const form = byId("controls");
+const threshold = byId("threshold");
+let receipt;
 
-function countLabel(result) {
-  return result.status === "released" ? result.count.toLocaleString("en-US") : "Suppressed";
+function describe(result) {
+  return result.status === "released" ? String(result.count) : "Withheld";
 }
 
-async function setup() {
-  try {
-    const [health, query] = await Promise.all([request("/health"), request("/api/preset")]);
-    preset = query.definition;
-    byId("connection").textContent = health.dataset === "fixture" ? "Synthetic demo dataset" : "Imported snapshot";
-    byId("run").disabled = false;
-    byId("run-alternate").disabled = false;
-  } catch {
-    byId("connection").textContent = "Dataset unavailable";
-    byId("result-note").textContent = "Import a dataset or start the synthetic demo.";
+function render() {
+  const valid = threshold.validity.valid;
+  threshold.setAttribute("aria-invalid", String(!valid));
+  byId("error").textContent = valid ? "" : "Enter a percentage from 0 to 100.";
+  byId("comparison").textContent = "";
+  byId("receipt").hidden = !valid;
+  byId("grid").replaceChildren();
+  byId("key").hidden = true;
+  if (!valid) {
+    receipt = null;
+    byId("total").textContent = "Check threshold";
+    byId("why").textContent = "";
+    return;
   }
-}
-
-async function runCohort(definition, label) {
-  const buttons = [byId("run"), byId("run-alternate")];
-  buttons.forEach((button) => { button.disabled = true; });
-  byId("answer-label").textContent = label;
-  byId("result").textContent = "—";
-  byId("receipt").hidden = true;
-  definitionToDownload = undefined;
-  byId("result-note").textContent = "Running query…";
-  try {
-    const data = await request("/api/cohorts/count", definition);
-    byId("result").textContent = countLabel(data);
-    const datasetName = data.dataset === "fixture" ? "synthetic fixture" : "imported snapshot";
-    byId("result-note").textContent = data.status === "released"
-      ? `Distinct patients in the ${datasetName}.`
-      : "Counts under 10 are withheld.";
-    const receipt = data.receipt;
-    definitionToDownload = JSON.stringify(receipt.definition, null, 2);
-    byId("receipt-revision").textContent = `Dataset ${receipt.dataset_revision.slice(0, 12)} · Rules ${receipt.rules_version}`;
-    byId("receipt-definition").textContent = definitionToDownload;
-    byId("receipt-command").textContent = data.dataset === "fixture"
-      ? "Download the definition to rerun it in the Python demo API."
-      : receipt.reproduce;
-    byId("receipt").hidden = false;
-  } catch {
-    byId("result-note").textContent = "The query could not run. Check the dataset and retry.";
-  } finally {
-    buttons.forEach((button) => { button.disabled = false; });
+  const timestamp = form.elements.timing.value === "time";
+  const definition = {...official, lab: {...official.lab, value: threshold.value}};
+  const result = cohort(definition, timestamp);
+  const released = result.status === "released";
+  byId("total").textContent = released ? result.count + " of " + cases.length : "Withheld";
+  const explanation = timestamp
+    ? "Both groups qualify because both lab times follow the first dose."
+    : "Only the next-day group qualifies. The 4 pm test falls on the treatment start date.";
+  byId("why").textContent = released ? explanation :
+    "Fewer than 10 cases qualify. Counts below 10 are hidden. Each test must exceed " + threshold.value + "%.";
+  if (released) {
+    byId("key").hidden = false;
+    for (let i = 0; i < cases.length; i++) {
+      const dot = document.createElement("span");
+      if (i < result.count) dot.className = "included";
+      byId("grid").append(dot);
+    }
   }
+  receipt = {
+    dataset: "Synthetic demo · 24 cases",
+    timing: timestamp ? "later timestamp" : "later calendar day",
+    definition: {...definition, lab_after_start: undefined},
+    result,
+  };
+  byId("definition").textContent = JSON.stringify(receipt, null, 2);
 }
 
-byId("run").addEventListener("click", () => runCohort(preset, "Demo cohort result"));
-byId("alternate-form").addEventListener("submit", (event) => {
+form.addEventListener("input", render);
+form.addEventListener("reset", () => queueMicrotask(render));
+form.addEventListener("submit", event => {
   event.preventDefault();
-  const value = byId("threshold").value;
-  const definition = {...preset, lab: {...preset.lab, value}};
-  runCohort(definition, `Cohort result · HbA1c > ${value}%`);
+  render();
+  byId("receipt").open = true;
+  byId("receipt").querySelector("summary").focus();
 });
-
-byId("download").addEventListener("click", () => {
-  if (!definitionToDownload) return;
-  const url = URL.createObjectURL(new Blob([definitionToDownload], {type: "application/json"}));
+byId("boundary").onclick = () => {
+  threshold.value = "6.4";
+  render();
+};
+byId("download").onclick = () => {
+  const blob = new Blob([JSON.stringify(receipt, null, 2)], {type: "application/json"});
   const link = document.createElement("a");
-  link.href = url;
-  link.download = "query.json";
+  link.href = URL.createObjectURL(blob);
+  link.download = "cohort-receipt.json";
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-byId("replay").addEventListener("click", async () => {
-  const button = byId("replay");
-  const status = byId("replay-status");
-  button.disabled = true;
-  status.textContent = "Running both interpretations…";
-  try {
-    const {official, timestamp_variant: variant} = await request("/api/replay/same-day-lab", {});
-    byId("official-count").textContent = countLabel(official);
-    byId("variant-count").textContent = countLabel(variant);
-    status.textContent = official.status === "released" && variant.status === "released"
-      ? `The timestamp rule admits ${variant.count - official.count} extra patients in this fixture.`
-      : "At least one fixture result was suppressed.";
-  } catch {
-    status.textContent = "The replay failed. Try again.";
-  } finally {
-    button.disabled = false;
-  }
-});
-
-const reasonLabels = {
-  invalid_date: "Impossible calendar date",
-  unexpected_hba1c_unit: "Incompatible HbA1c unit",
-  unknown_patient: "Patient missing from the patient file",
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+byId("replay").onclick = () => {
+  if (!threshold.reportValidity()) return;
+  const definition = {...official, lab: {...official.lab, value: threshold.value}};
+  const day = cohort(definition);
+  const time = cohort(definition, true);
+  byId("comparison").textContent = "HbA1c above " + threshold.value +
+    "%. Later calendar day — " + describe(day) + ". Later timestamp — " + describe(time) + "." +
+    (day.status === "released" ? " The timestamp rule includes the same-day group." : " Counts below 10 are hidden.");
 };
 
-byId("bad-inputs").addEventListener("click", async () => {
-  const button = byId("bad-inputs");
-  const output = byId("validation");
-  button.disabled = true;
-  output.textContent = "Running the import on the validation fixture…";
-  try {
-    const report = await request("/api/replay/bad-inputs", {});
-    output.textContent = `${report.rejected} of ${report.input} fixture observations rejected.`;
-    const list = document.createElement("ul");
-    for (const {reason, rows} of report.reasons) {
-      const item = document.createElement("li");
-      item.textContent = `${reasonLabels[reason] ?? reason} · ${rows} row${rows === 1 ? "" : "s"}`;
-      list.append(item);
-    }
-    output.append(list);
-  } catch {
-    output.textContent = "The validation checks did not finish. Try again.";
-  } finally {
-    button.disabled = false;
-  }
-});
-
-setup();
+const labels = {
+  unexpected_hba1c_unit: "HbA1c must be measured in percent.",
+  invalid_date: "February 30 is not a valid date.",
+  unknown_patient: "The patient key does not match the patient file.",
+};
+byId("faults").onchange = () => { byId("validation").textContent = ""; };
+byId("bad-inputs").onclick = () => {
+  const selected = Array.from(document.querySelectorAll("#faults input:checked"), input => input.value);
+  const report = validationReport(selected);
+  byId("validation").textContent = report.rejected + " of " + report.input + " observations rejected. " +
+    report.reasons.map(item => labels[item.reason]).join(" ");
+};
+render();
