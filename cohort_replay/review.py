@@ -132,7 +132,7 @@ def reference_official_count(folder: Path) -> int:
     return len(qualified)
 
 
-def review_dataset(source: Path, database: Path):
+def review_dataset(source: Path, database: Path, *, shift_dates=False):
     with input_folder(source) as folder:
         checked = {}
 
@@ -149,7 +149,7 @@ def review_dataset(source: Path, database: Path):
             )
 
         start = perf_counter()
-        report = ingest(folder, database, check_snapshot=check_snapshot)
+        report = ingest(folder, database, shift_dates=shift_dates, check_snapshot=check_snapshot)
         return {
             **report,
             **checked,

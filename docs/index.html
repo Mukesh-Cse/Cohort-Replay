@@ -12,13 +12,31 @@
   <a class="skip" href="#controls">Skip to cohort controls</a>
   <header><div class="wrap bar">
     <strong class="brand">Cohort Replay</strong>
-    <nav aria-label="Demo"><a href="#controls">Explore</a><a href="#checks">Validation</a><a href="https://github.com/Mukesh-Cse/Cohort-Replay">GitHub</a></nav>
+    <nav aria-label="Demo"><a href="#archive">Check ZIP</a><a href="#controls">Explore</a><a href="#checks">Validation</a><a href="https://github.com/Mukesh-Cse/Cohort-Replay">GitHub</a></nav>
   </div></header>
   <main class="wrap">
     <p class="label">Interactive study · 24 synthetic cases</p>
     <h1>When does a lab result count?</h1>
     <p class="intro">Explore how timing changes a diabetes study. All 24 adults started metformin at 9 am and had an HbA1c of 6.4%. Half were tested the same afternoon, half the next day.</p>
     <noscript>Enable JavaScript for the interactive demo. The default rule includes 12 of 24 cases. The later timestamp rule includes all 24.</noscript>
+    <details id="archive" class="panel">
+      <summary>Run the research question on your ZIP</summary>
+      <p>Choose the four-file synthetic archive from Dumroo. Your browser processes it locally. Use a desktop browser for large files.</p>
+      <p>Adults at first metformin use · Type 2 diabetes on any date · HbA1c on a later calendar day</p>
+      <form id="archive-form">
+        <label for="zip">Synthetic clinical ZIP</label>
+        <input id="zip" type="file" accept=".zip" required>
+        <label for="cutoff">HbA1c above (%)</label>
+        <div class="row">
+          <input id="cutoff" type="number" step="any" min="0" max="100" value="5.7" required>
+          <button class="primary" id="calculate">Check ZIP</button>
+          <button id="cancel" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+      <p role="status" id="local-answer"></p>
+      <p id="fingerprint"></p>
+      <a href="https://github.com/Mukesh-Cse/Cohort-Replay#run-the-official-dataset">Full import, audit ledger and query API</a>
+    </details>
     <section class="study" aria-label="Cohort explorer">
       <form id="controls" tabindex="-1">
         <h2>Study rules</h2>

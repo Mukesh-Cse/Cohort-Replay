@@ -31,6 +31,8 @@ def _parser():
     review = commands.add_parser("review", help="Import a folder or ZIP, independently verify and release the official result")
     review.add_argument("--input", type=Path, required=True)
     review.add_argument("--db", type=Path, required=True)
+    for importer in (load, review):
+        importer.add_argument("--shift-dates", action="store_true", help="Shift each patient's dates consistently")
     verify = commands.add_parser("verify", help="Run the official preset or a saved typed definition")
     verify.add_argument("--db", type=Path, required=True)
     verify.add_argument("--query-file", type=Path)
@@ -48,9 +50,9 @@ def main():
     options = _parser().parse_args()
     try:
         if options.command == "ingest":
-            result = ingest(options.data_dir, options.db)
+            result = ingest(options.data_dir, options.db, shift_dates=options.shift_dates)
         elif options.command == "review":
-            result = review_dataset(options.input, options.db)
+            result = review_dataset(options.input, options.db, shift_dates=options.shift_dates)
         elif options.command == "check-fixtures":
             bad_inputs = verify_source_mutations(options.input) if options.input else demonstrate_bad_inputs()
             result = {"replay": replay(), "bad_inputs": bad_inputs}

@@ -91,3 +91,62 @@ byId("bad-inputs").onclick = () => {
     report.reasons.map(item => labels[item.reason]).join(" ");
 };
 render();
+
+let worker;
+const answer = byId("local-answer");
+const fingerprint = byId("fingerprint");
+function stopReview() {
+  worker?.terminate();
+  worker = null;
+  byId("cancel").hidden = true;
+  byId("calculate").disabled = false;
+}
+byId("archive-form").oninput = () => {
+  stopReview();
+  answer.textContent = "";
+  fingerprint.textContent = "";
+};
+byId("cancel").onclick = () => {
+  stopReview();
+  answer.textContent = "Check canceled.";
+};
+byId("archive-form").onsubmit = event => {
+  event.preventDefault();
+  stopReview();
+  const file = byId("zip").files[0];
+  const cutoff = byId("cutoff").valueAsNumber;
+  fingerprint.textContent = "";
+  if (file.size > 128 * 1024 * 1024) {
+    answer.textContent = "Use the Python importer for archives above 128 MiB.";
+    return;
+  }
+  answer.textContent = "Opening ZIP…";
+  const fail = () => {
+    stopReview();
+    answer.textContent = "Could not read the archive. Check the four CSV files or run the Python importer.";
+  };
+  try {
+    worker = new Worker("./assets/archive.js");
+    byId("cancel").hidden = false;
+    byId("calculate").disabled = true;
+    worker.onerror = fail;
+    worker.onmessage = ({data}) => {
+      if (data.error) return fail();
+      if (data.progress) {
+        answer.textContent = data.progress;
+        return;
+      }
+      const result = data.result.status === "Released" ? data.result.count + " patients" : "Withheld (under 10)";
+      answer.textContent = result + " · HbA1c above " + cutoff + "% on a later day.";
+      const verifiedArchive = "25e439014b91d5b6cd88288d3ab57b98ea24d6e824d5dc61c9b199e3f68a450e";
+      const identity = data.digest === verifiedArchive
+        ? "Matches the organizer’s archive."
+        : "Different ZIP fingerprint. Repacking the same files also changes the fingerprint.";
+      fingerprint.textContent = identity + " SHA-256 · " + data.digest;
+      stopReview();
+    };
+    worker.postMessage({file, threshold: cutoff});
+  } catch {
+    fail();
+  }
+};

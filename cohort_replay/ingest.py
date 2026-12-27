@@ -260,6 +260,39 @@ def _normalize_units(connection):
     """)
 
 
+def _shift_dates(connection, key):
+    """Shift the retained calendar dates together, preserving age at each exposure."""
+    patient_keys = connection.execute("SELECT patient_key FROM patients").fetchall()
+    offsets = []
+    for (patient,) in patient_keys:
+        digest = hmac.digest(key, b"date:" + patient.encode(), "sha256")
+        days = 1 + int.from_bytes(digest[:2], "big") % 365
+        offsets.append((patient, days if digest[2] % 2 else -days))
+    connection.execute("CREATE TEMP TABLE shifts(patient_key VARCHAR, days INTEGER)")
+    if offsets:
+        connection.executemany("INSERT INTO shifts VALUES (?, ?)", offsets)
+    # Recalculating age from shifted birthdays can change eligibility near a leap day.
+    connection.execute("""
+        CREATE TABLE shifted_drugs AS
+        WITH exposures AS (
+            SELECT m.*, birth_date, days, date_diff('year', birth_date, event_day) AS years
+            FROM medications m JOIN patients USING (patient_key) JOIN shifts USING (patient_key)
+        )
+        SELECT row_ordinal, patient_key, event_day + days AS event_day, drug_code, ingredient,
+               years - CAST(event_day < birth_date + years * INTERVAL '1 year' AS INTEGER) AS age_at_start
+        FROM exposures
+    """)
+    connection.execute("DROP TABLE medications")
+    connection.execute("ALTER TABLE shifted_drugs RENAME TO medications")
+    for table in ("patients", "conditions", "observations"):
+        column = "birth_date" if table == "patients" else "event_day"
+        connection.execute(f"""
+            UPDATE {table} SET {column} = {column} + shifts.days
+            FROM shifts WHERE {table}.patient_key = shifts.patient_key
+        """)
+    connection.execute("DROP TABLE shifts")
+
+
 def _write_snapshot(connection, paths, key, revision):
     writers = {table: ArrowBatch(connection, table) for table in TABLE_FIELDS}
     issues = writers["ingest_issues"]
@@ -303,6 +336,7 @@ def ingest(
     data_dir: Path,
     database: Path,
     *,
+    shift_dates: bool = False,
     check_snapshot: Callable[[duckdb.DuckDBPyConnection], None] | None = None,
 ):
     paths = {table: data_dir / f"{table}.csv" for table in SCHEMAS}
@@ -316,10 +350,13 @@ def ingest(
         draft = Path(temp) / "snapshot.duckdb"
         with duckdb.connect(str(draft)) as connection:
             report = _write_snapshot(connection, paths, key, revision)
+            if shift_dates:
+                _shift_dates(connection, key)
+                connection.execute("UPDATE dataset_run SET rules_version = rules_version || '-shifted'")
             if check_snapshot is not None:
                 check_snapshot(connection)
         if _fingerprint(paths) != revision:
             raise IngestError("The input changed during import. Retry with a fixed set of files.")
         draft.chmod(0o600)
         os.replace(draft, database)
-    return {"dataset_revision": revision, "rules_version": RULES_VERSION, "tables": report}
+    return {"dataset_revision": revision, "rules_version": RULES_VERSION + ("-shifted" if shift_dates else ""), "tables": report}

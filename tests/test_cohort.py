@@ -124,3 +124,25 @@ def test_failed_reimport_preserves_snapshot(tmp_path):
     with duckdb.connect(str(database), read_only=True) as db:
         assert db.execute("SELECT revision FROM dataset_run").fetchone()[0] == expected
         assert count_patients(db, OFFICIAL) == 12
+
+
+def test_shifted_dates_preserve_age_and_order(tmp_path):
+    source = tmp_path / "source"
+    make_boundary_folder(source)
+    target = tmp_path / "test.duckdb"
+    ingest(source, target)
+    def days():
+        with duckdb.connect(str(target), read_only=True) as db:
+            assert count_patients(db, OFFICIAL) == 3
+            return db.execute("""
+                SELECT patient_key, birth_date, c.event_day, m.event_day, o.event_day
+                FROM patients JOIN conditions c USING(patient_key)
+                JOIN medications m USING(patient_key) JOIN observations o USING(patient_key)
+                ORDER BY patient_key, m.event_day, o.event_day
+            """).fetchall()
+    original = days()
+    ingest(source, target, shift_dates=True)
+    for before, after in zip(original, days(), strict=True):
+        assert before[0] == after[0]
+        offsets = {(y - x).days for x, y in zip(before[1:], after[1:])}
+        assert len(offsets) == 1 and 0 not in offsets

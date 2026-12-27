@@ -64,10 +64,14 @@ def count_patients(connection, definition: CohortDefinition, *, replay_timestamp
     arguments = []
     filters = []
     if definition.drug:
+        shifted = definition.minimum_age_at_start is not None and any(
+            row[1] == "age_at_start" for row in connection.execute("PRAGMA table_info('medications')").fetchall()
+        )
+        age_column = ", min(age_at_start) AS first_age" if shifted else ""
         timestamp_column = ", min(event_time) AS first_time" if replay_timestamps else ""
         cte = f"""
             WITH treatment AS (
-                SELECT patient_key, min(event_day) AS first_day {timestamp_column}
+                SELECT patient_key, min(event_day) AS first_day {timestamp_column} {age_column}
                 FROM medications WHERE list_contains(string_split(ingredient, ?), ?) OR drug_code = ?
                 GROUP BY patient_key
             )
@@ -81,7 +85,7 @@ def count_patients(connection, definition: CohortDefinition, *, replay_timestamp
         """)
         arguments.append(definition.diagnosis)
     if definition.minimum_age_at_start is not None:
-        filters.append("treatment.first_day >= patient.birth_date + (? * INTERVAL '1 year')")
+        filters.append("treatment.first_age >= ?" if shifted else "treatment.first_day >= patient.birth_date + (? * INTERVAL '1 year')")
         arguments.append(definition.minimum_age_at_start)
     if definition.lab:
         operator = OPERATORS[definition.lab.operator]

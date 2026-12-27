@@ -61,3 +61,17 @@ curl -sS http://127.0.0.1:8000/api/cohorts/count \
 For a smaller question, send just `{"diagnosis":"44054006"}`. Filter drug exposures by the original RxNorm code or a normalized active ingredient. The official question is available through `GET /api/preset`. A result below 10 always returns a suppression status and omits the total.
 
 See [DESIGN.md](DESIGN.md) for normalization, release limitations, and the development AI log. The organizer's data is distributed separately under CC BY 4.0, according to the [official brief](https://xazzsjczyjrggfokgowy.supabase.co/functions/v1/hackathon-materials/brief/f97537e1f7d63eb1a56983e4d5ef1ead9032ec2a12f1e899573f42f5e2d1dbee.pdf?name=Dumroo-Hackathon-3-Clinical-Data-Platform).
+
+## Browser verification and optional date shift
+
+Open the hosted demo or serve the standalone checker with `python -m http.server 8834 --bind 127.0.0.1 --directory docs` and visit [the checker](http://127.0.0.1:8834/). Expand **Run the research question on your ZIP** and select the organizer's synthetic archive. Processing stays in a browser worker. The checker reports the ZIP fingerprint and a suppressed or released answer. It handles the assigned question with a configurable threshold using a direct metformin label match and browser numeric parsing. Use the Python pipeline for the complete normalization rules, rejection ledger, API and independent verification. The checker uses locally packaged fflate and Papa Parse under their included licenses.
+
+The organizer ZIP used for verification has SHA-256 `25e439014b91d5b6cd88288d3ab57b98ea24d6e824d5dc61c9b199e3f68a450e`. Repacking the archive may change that fingerprint.
+
+Run the optional privacy transformation with the same input and a separate output path.
+
+```sh
+cohort-replay review --input /path/to/coherent-clinical-data-csv.zip --db ./local/shifted.duckdb --shift-dates
+```
+
+The raw reference calculation uses the original dates. It must agree with the date-shifted snapshot before publication. Keep the local key beside the database for reproducible surrogate IDs and offsets on subsequent imports.
