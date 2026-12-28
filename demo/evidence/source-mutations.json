@@ -1,0 +1,42 @@
+{
+  "replay": {
+    "fixture": "Invented same-day lab scenario",
+    "official": {
+      "status": "released",
+      "count": 12,
+      "minimum_release": 10
+    },
+    "timestamp_variant": {
+      "status": "released",
+      "count": 24,
+      "minimum_release": 10
+    }
+  },
+  "bad_inputs": {
+    "fixture": "Source-derived HbA1c mutations with invented patient keys",
+    "input": 27,
+    "accepted": 24,
+    "duplicates": 0,
+    "rejected": 3,
+    "reasons": [
+      {
+        "disposition": "rejected",
+        "reason": "invalid_date",
+        "rows": 1
+      },
+      {
+        "disposition": "rejected",
+        "reason": "unexpected_hba1c_unit",
+        "rows": 1
+      },
+      {
+        "disposition": "rejected",
+        "reason": "unknown_patient",
+        "rows": 1
+      }
+    ],
+    "normalizations_before_deduplication": {
+      "timestamps_parsed_as_written_day": 24
+    }
+  }
+}

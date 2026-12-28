@@ -1,0 +1,80 @@
+{
+  "dataset_revision": "f2e71c7e8efef65d4025a871c2a59ba7e942006cac6c5060a677ca918fdd9fe4",
+  "rules_version": "2026.2",
+  "tables": {
+    "patients": {
+      "input": 3539,
+      "accepted": 3539,
+      "duplicates": 0,
+      "rejected": 0,
+      "reasons": [],
+      "normalizations_before_deduplication": {}
+    },
+    "conditions": {
+      "input": 35874,
+      "accepted": 35874,
+      "duplicates": 0,
+      "rejected": 0,
+      "reasons": [],
+      "normalizations_before_deduplication": {}
+    },
+    "medications": {
+      "input": 371210,
+      "accepted": 371210,
+      "duplicates": 0,
+      "rejected": 0,
+      "reasons": [],
+      "normalizations_before_deduplication": {
+        "timestamps_parsed_as_written_day": 371210,
+        "drug_labels_normalized": 371210
+      }
+    },
+    "observations": {
+      "input": 1480409,
+      "accepted": 1464520,
+      "duplicates": 1249,
+      "rejected": 14640,
+      "reasons": [
+        {
+          "disposition": "duplicate",
+          "reason": "exact_duplicate",
+          "rows": 1249
+        },
+        {
+          "disposition": "rejected",
+          "reason": "alternate_numeric_unit",
+          "rows": 14640
+        }
+      ],
+      "normalizations_before_deduplication": {
+        "timestamps_parsed_as_written_day": 1480409,
+        "numeric_lab_units_normalized": 40
+      }
+    }
+  },
+  "result": {
+    "status": "released",
+    "count": 66,
+    "minimum_release": 10
+  },
+  "receipt": {
+    "dataset_revision": "f2e71c7e8efef65d4025a871c2a59ba7e942006cac6c5060a677ca918fdd9fe4",
+    "rules_version": "2026.2",
+    "definition": {
+      "diagnosis": "44054006",
+      "drug": "metformin",
+      "minimum_age_at_start": 18,
+      "lab": {
+        "code": "4548-4",
+        "operator": "gt",
+        "value": "5.7",
+        "unit": "%"
+      },
+      "lab_after_start": true
+    },
+    "reproduce": "cohort-replay verify --db ./local/cohort.duckdb --query-file query.json"
+  },
+  "verification_seconds": 14.015,
+  "verification": "Independent raw CSV cohort calculation matches the DuckDB result.",
+  "review_seconds": 53.781
+}
