@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cohort Replay · Interactive research demo</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script src="./assets/demo.js" defer></script>
+  <script src="./assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to cohort controls</a>
+  <header><div class="wrap bar">
+    <strong class="brand">Cohort Replay</strong>
+    <nav aria-label="Demo"><a href="#archive">Check ZIP</a><a href="#controls">Explore</a><a href="#checks">Validation</a><a href="https://github.com/Mukesh-Cse/Cohort-Replay">GitHub</a></nav>
+  </div></header>
+  <main class="wrap">
+    <p class="label">Interactive study · 24 synthetic cases</p>
+    <h1>When does a lab result count?</h1>
+    <p class="intro">Explore how timing changes a diabetes study. All 24 adults started metformin at 9 am and had an HbA1c of 6.4%. Half were tested the same afternoon, half the next day.</p>
+    <noscript>Enable JavaScript for the interactive demo. The default rule includes 12 of 24 cases. The later timestamp rule includes all 24.</noscript>
+    <details id="archive" class="panel">
+      <summary>Run the research question on your ZIP</summary>
+      <p>Choose the four-file synthetic archive from Dumroo. Your browser processes it locally. Use a desktop browser for large files.</p>
+      <p>Adults at first metformin use · Type 2 diabetes on any date · HbA1c on a later calendar day</p>
+      <form id="archive-form">
+        <label for="zip">Synthetic clinical ZIP</label>
+        <input id="zip" type="file" accept=".zip" required>
+        <label for="cutoff">HbA1c above (%)</label>
+        <div class="row">
+          <input id="cutoff" type="number" step="any" min="0" max="100" value="5.7" required>
+          <button class="primary" id="calculate">Check ZIP</button>
+          <button id="cancel" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+      <p role="status" id="local-answer"></p>
+      <p id="fingerprint"></p>
+      <a href="https://github.com/Mukesh-Cse/Cohort-Replay#run-the-official-dataset">Full import, audit ledger and query API</a>
+    </details>
+    <section class="study" aria-label="Cohort explorer">
+      <form id="controls" tabindex="-1">
+        <h2>Study rules</h2>
+        <fieldset>
+          <legend>Count a test taken</legend>
+          <label class="choice"><input name="timing" type="radio" value="day" checked>On a later calendar day</label>
+          <label class="choice"><input name="timing" type="radio" value="time">Any time after the first dose</label>
+        </fieldset>
+        <label for="threshold">HbA1c above (%)</label>
+        <div class="row">
+          <input id="threshold" type="number" min="0" max="100" step="any" value="5.7" required aria-describedby="hint error">
+          <button type="button" id="boundary">Try 6.4%</button>
+        </div>
+        <p id="hint">A value equal to the threshold is excluded.</p>
+        <p id="error" role="alert"></p>
+        <div class="row"><button class="primary" type="submit">Run query</button><button type="reset">Reset rules</button></div>
+      </form>
+      <div class="result">
+        <p class="label">Matching patients</p>
+        <div role="status" aria-atomic="true">
+          <h2 id="total">Calculating…</h2>
+          <p id="why"></p>
+        </div>
+        <div id="grid" aria-hidden="true"></div>
+        <p id="key">Filled circles qualify. Each circle represents one synthetic case.</p>
+        <details id="receipt"><summary>Query receipt</summary>
+          <pre id="definition"></pre><button id="download">Download receipt</button>
+        </details>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="compare">
+      <h2 id="compare">Compare both rules</h2>
+      <p>Follow the same-day group from the first dose to midnight.</p>
+      <ol class="timeline">
+        <li><strong>9 am</strong>First dose</li><li><strong>4 pm</strong>Same-day lab</li><li><strong>Midnight</strong>Next day begins</li>
+      </ol>
+      <button id="replay" class="primary">Run both rules</button>
+      <p role="status" id="comparison"></p>
+    </section>
+    <section id="checks" class="panel" aria-labelledby="validation-heading">
+      <h2 id="validation-heading">Test input validation</h2>
+      <p>Choose which errors to add to the 24 valid observations.</p>
+      <fieldset id="faults">
+        <legend>Invalid observations</legend>
+        <label><input type="checkbox" checked value="unit">Wrong HbA1c unit</label>
+        <label><input type="checkbox" checked value="date">Impossible date</label>
+        <label><input type="checkbox" checked value="patient">Unknown patient</label>
+      </fieldset>
+      <button id="bad-inputs" class="primary">Run validation checks</button>
+      <div role="status" id="validation"></div>
+    </section>
+  </main>
+  <footer class="wrap">The full study identified 66 patients using the original rules. <a href="https://github.com/Mukesh-Cse/Cohort-Replay/blob/main/DEMO.md">Read the verification report</a></footer>
+</body>
+</html>

@@ -1,0 +1,75 @@
+:root {
+  font: 100%/1.55 system-ui, sans-serif;
+  color: #152e29;
+  background: #f3f6f3;
+  --green: #075844;
+  --line: #d3ded7;
+}
+* { box-sizing: border-box }
+body, h1, h2, p, fieldset { margin: 0 }
+.wrap { width: min(1060px, 92%); margin: auto }
+header, .result { background: #103c34; color: white }
+.bar, nav, .row, #faults { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem }
+.bar { justify-content: space-between; padding: .8rem 0 }
+.brand { font-size: 1.3rem; letter-spacing: -.04em }
+nav { gap: 1.3rem }
+a { color: var(--green); text-underline-offset: .25em }
+nav a { display: inline-flex; align-items: center; color: white; min-height: 44px }
+.skip { position: absolute; top: -10rem; left: 1rem; background: white; padding: .8rem; z-index: 1 }
+.skip:focus { top: 1rem }
+:focus-visible { outline: 3px solid #a4350c; outline-offset: 4px }
+header a:focus-visible, .result :focus-visible { outline-color: #ffcd73 }
+main.wrap { padding-top: clamp(2rem,4vw,3rem) }
+.label, legend { font-weight: 650 }
+.label { color: var(--green); text-transform: uppercase; font-size: .83rem; letter-spacing: .09em }
+h1 { font-size: clamp(2rem,5vw,3.8rem); line-height: 1.06; letter-spacing: -.052em; margin: .6rem 0 1rem }
+.intro { max-width: 77ch; font-size: 1.08rem; color: #39544c }
+h2 { line-height: 1.2; letter-spacing: -.03em }
+.study, .panel { margin-top: 1.6rem; border: 1px solid var(--line); background: white; border-radius: 20px }
+.study { display: grid; grid-template-columns: 1.1fr 1fr }
+form, .result, .panel { padding: clamp(1.2rem,3.3vw,2.4rem); min-width: 0 }
+.result { border-radius: 19px }
+.result .label { color: #ade9c8 }
+#total { font-size: clamp(2rem,5vw,3.9rem); margin: .4rem 0; overflow-wrap: anywhere }
+fieldset { border: 0; padding: 0; margin: 1rem 0; min-width: 0 }
+legend { padding: 0; margin-bottom: .35rem }
+label { display: flex; align-items: center; gap: .65rem; cursor: pointer; min-height: 44px }
+.choice, button, input[type=number] { border-radius: 9px; border: 1px solid #71897f; padding: .6rem .9rem }
+.choice { margin-bottom: .4rem }
+.choice:has(:checked) { background: #e4f6ed; border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green) }
+input { accent-color: var(--green); margin: 0; width: 1.2rem; height: 1.2rem; flex-shrink: 0 }
+button, input[type=number] { min-height: 46px; font: inherit; background: white; color: var(--green); max-width: 100% }
+input[type=number] { width: 8rem }
+button { font-weight: 650; cursor: pointer }
+.primary { background: var(--green); color: white; border-color: var(--green) }
+button:hover { background: #d5efde; color: #103c34 }
+#hint, #key { font-size: .92rem; margin: .5rem 0 1.2rem }
+#error:not(:empty) { color: #942200; margin-bottom: 1rem }
+#grid:not(:empty) { display: grid; grid-template-columns: repeat(8,1fr); gap: .8rem; margin: 2rem 0 1.3rem; max-width: 23rem }
+#grid span { aspect-ratio: 1; border-radius: 50%; border: 2px solid #90b8a9 }
+#grid .included { background: #97edbe; border-color: #97edbe }
+summary { border-top: 1px solid #739a90; padding: .9rem 0; cursor: pointer; font-weight: 650 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+.panel p, #validation:not(:empty) { margin-top: .75rem }
+.timeline { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3,1fr); margin: 2rem 0 }
+.timeline li { border-top: 3px solid #66877b; padding: .75rem .4rem 0 0 }
+.timeline li::before { content: ''; display: block; width: .9rem; height: .9rem; border-radius: 50%; background: var(--green); margin-top: -1.3rem; margin-bottom: .5rem }
+.timeline strong { display: block }
+footer.wrap { padding: 2rem 0 }
+@media (max-width: 760px) {
+  .study { grid-template-columns: 1fr }
+  .bar, nav { gap: .8rem }
+  .timeline { grid-template-columns: 1fr; gap: 1.5rem }
+  #faults { align-items: flex-start; flex-direction: column }
+}
+@media (forced-colors: active) {
+  #grid .included { border: 8px solid CanvasText }
+}
+#archive summary { border: 0; padding: .6rem 0 }
+#archive { padding-block: .8rem }
+#archive-form { padding: .75rem 0 0 }
+#zip { width: 100%; height: auto; font: inherit }
+#zip::file-selector-button { padding: .65rem; cursor: pointer }
+#fingerprint { overflow-wrap: anywhere }
+#local-answer { font-weight: 700 }
+#archive a { display: inline-block; margin: .6rem 0 }
