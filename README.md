@@ -6,7 +6,7 @@ Cohort Replay lets clinical researchers run both interpretations on the same rec
 
 **Dumroo Problem 3** · **66 patients** met the diabetes, metformin and HbA1c criteria on the official synthetic data · **10 tests passed**
 
-[Watch the 3-minute demo](https://cdn.jsdelivr.net/gh/Mukesh-Cse/Cohort-Replay@ad5117f/demo/cohort-replay.mp4) · [Read the transcript](demo/transcript.md) · [Run locally](#quick-start) · [Inspect the evidence](#results-and-validation) · [Design and AI log](DESIGN.pdf)
+[Try the live demo](https://mukesh-cse.github.io/Cohort-Replay/) · [Watch the 3-minute demo](https://cdn.jsdelivr.net/gh/Mukesh-Cse/Cohort-Replay@ad5117f/demo/cohort-replay.mp4) · [Read the transcript](demo/transcript.md) · [Run locally](#quick-start) · [Inspect the evidence](#results-and-validation) · [Design and AI log](DESIGN.pdf)
 
 ![Controlled replay of 24 synthetic patients. A later calendar day includes 12. A later timestamp includes all 24.](demo/replay.png)
 
