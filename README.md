@@ -6,7 +6,7 @@ Cohort Replay imports Dumroo's four synthetic clinical CSVs, answers the metform
 
 ## Run the demo
 
-[Watch the browser walkthrough](demo/cohort-replay.mp4). It shows the official result and the separately labeled rule and bad-input fixtures.
+[Watch the three-minute narrated demo](demo/cohort-replay.mp4) · [Read the transcript](demo/transcript.md). It shows the official result and the separately labeled rule and bad-input fixtures.
 
 Python 3.11 or newer is required. From the repository root:
 

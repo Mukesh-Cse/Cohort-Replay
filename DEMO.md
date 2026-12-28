@@ -18,7 +18,7 @@
 | Can a different question be answered live? | Change the threshold in the UI or use the typed API to change the drug, code, operator, or temporal rule. Run `pytest` after a code change. |
 | What did the import discard? | The local review report reconciles every source file and groups removals by reason. Absolute eGFR is kept out of the selected indexed eGFR unit series. The official HbA1c uses percent. |
 
-[Watch the recorded walkthrough](demo/cohort-replay.mp4).
+[Watch the three-minute demo](demo/cohort-replay.mp4) · [Transcript](demo/transcript.md) · [WebVTT captions](demo/cohort-replay.vtt)
 
 ## Verified official run
 

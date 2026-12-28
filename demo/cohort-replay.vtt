@@ -1,0 +1,104 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.600
+A patient starts metformin at nine. The lab test comes back at four. Does it count?
+
+00:00:08.300 --> 00:00:11.700
+Watch what happens when we change just the timing rule.
+
+00:00:11.700 --> 00:00:15.000
+In this example, a later time includes 24 people.
+
+00:00:15.000 --> 00:00:17.600
+A later day includes 12.
+
+00:00:17.600 --> 00:00:24.000
+Cohort Replay makes that difference visible before a researcher signs off on the result.
+
+00:00:24.000 --> 00:00:30.000
+To see why that matters, let’s follow one fictional patient through the study.
+
+00:00:30.000 --> 00:00:36.000
+Look for the earliest recorded metformin start. That date anchors everything that follows.
+
+00:00:36.000 --> 00:00:42.000
+Check their age on that date. Turning eighteen a week later would be too late.
+
+00:00:42.000 --> 00:00:48.000
+For this study, a type two diabetes diagnosis can appear anywhere in the record.
+
+00:00:48.000 --> 00:00:54.000
+Now look at the blood tests. A reading of six percent looks promising.
+
+00:00:54.000 --> 00:01:00.000
+But it’s from the afternoon of the prescription. The calendar date hasn’t changed.
+
+00:01:00.000 --> 00:01:06.000
+Tomorrow’s reading is exactly five point seven. That still fails a strict greater than comparison.
+
+00:01:06.000 --> 00:01:12.000
+A week later, six point one passes both tests. Now our patient qualifies.
+
+00:01:12.000 --> 00:01:18.000
+Another high reading won’t increase the count. We count each person once.
+
+00:01:18.000 --> 00:01:24.000
+That’s the logic. Let’s see how it holds up across nearly two million rows.
+
+00:01:24.000 --> 00:01:29.700
+Now let’s run the actual study on the four files supplied by Dumroo.
+
+00:01:29.700 --> 00:01:35.700
+We need adults with type 2 diabetes and a later-day A1c above 5.7 percent.
+
+00:01:35.700 --> 00:01:37.600
+66 patients qualify.
+
+00:01:37.600 --> 00:01:42.450
+A second calculation from the raw files agrees, even after shifting dates for privacy.
+
+00:01:42.450 --> 00:01:48.450
+Here’s how you can check that result yourself, starting with the original zip file.
+
+00:01:48.450 --> 00:01:54.450
+Select the archive in the browser. The calculation runs locally, keeping the files on your device.
+
+00:01:54.450 --> 00:02:00.450
+Read the result alongside the file fingerprint. That tells reviewers which archive you used.
+
+00:02:00.450 --> 00:02:06.450
+For a deeper audit, run the review command. It accounts for every incoming row.
+
+00:02:06.450 --> 00:02:12.450
+The import found twelve hundred and forty nine duplicate observations. Those copies are removed.
+
+00:02:12.450 --> 00:02:18.450
+Some kidney measurements use incompatible units. Instead of guessing a conversion, the pipeline sets them aside.
+
+00:02:18.450 --> 00:02:24.450
+The remaining observations go into a local database. A separate calculation reads the source files again.
+
+00:02:24.450 --> 00:02:30.450
+If the two counts disagree, the review stops before replacing the previous database.
+
+00:02:30.450 --> 00:02:36.450
+We also tested moving each person’s dates by a consistent offset, preserving the gaps between events.
+
+00:02:36.450 --> 00:02:42.450
+Age is calculated before that shift. The answer stays at sixty six. Now let’s test failures.
+
+00:02:42.450 --> 00:02:48.000
+What happens if a lab has the wrong unit, an impossible date, or an unknown patient?
+
+00:02:48.000 --> 00:02:51.300
+All three are rejected, and the pipeline records why.
+
+00:02:51.300 --> 00:02:54.000
+Small counts are withheld.
+
+00:02:54.000 --> 00:02:56.900
+Download the rule, rerun the question,
+
+00:02:56.900 --> 00:03:00.000
+and give the next analyst a result they can check.
+
